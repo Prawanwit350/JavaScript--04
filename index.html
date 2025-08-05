@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>สินค้า (Fake Store API)</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    body {
+      background-color: #9fe1e8;
+    }
+    .product-card {
+      margin-bottom: 20px;
+    }
+    .product-img {
+      height: 200px;
+      object-fit: contain;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container py-4">
+    <h1 class="text-center mb-4 text-white">🛍️ รายการสินค้า</h1>
+
+    <div class="text-center mb-3">
+      <button class="btn btn-light" onclick="fetchProducts()">📦 ดึงข้อมูลสินค้า</button>
+    </div>
+
+    <div id="product-list" class="row"></div>
+
+    <div class="mt-5">
+      <h3 class="text-center text-white">📊 จำนวนสินค้าต่อหมวดหมู่</h3>
+      <canvas id="categoryChart" width="400" height="400"></canvas>
+    </div>
+  </div>
+
+  <script>
+    let categoryChartInstance = null;
+
+    async function fetchProducts() {
+      const productList = document.getElementById('product-list');
+      const chartCanvas = document.getElementById('categoryChart');
+      productList.innerHTML = '<div class="text-center text-white">⏳ กำลังโหลดข้อมูล...</div>';
+
+      try {
+        const response = await axios.get('https://fakestoreapi.com/products');
+        const products = response.data;
+
+        productList.innerHTML = '';
+        products.forEach(product => {
+          const col = document.createElement('div');
+          col.className = 'col-md-4';
+
+          col.innerHTML = `
+            <div class="card product-card shadow-sm">
+              <img src="${product.image}" class="card-img-top product-img" alt="${product.title}">
+              <div class="card-body">
+                <h5 class="card-title">${product.title}</h5>
+                <p class="card-text text-truncate">${product.description}</p>
+                <p class="text-primary fw-bold">$${product.price}</p>
+                <span class="badge bg-info">${product.category}</span>
+              </div>
+            </div>
+          `;
+          productList.appendChild(col);
+        });
+
+        const categoryCounts = {};
+        products.forEach(p => {
+          categoryCounts[p.category] = (categoryCounts[p.category] || 0) + 1;
+        });
+
+        const labels = Object.keys(categoryCounts);
+        const data = Object.values(categoryCounts);
+
+        if (categoryChartInstance) {
+          categoryChartInstance.destroy();
+        }
+
+        categoryChartInstance = new Chart(chartCanvas, {
+          type: 'doughnut',
+          data: {
+            labels: labels,
+            datasets: [{
+              label: 'จำนวนสินค้า',
+              data: data,
+              backgroundColor: [
+                '#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0',
+                '#9966FF', '#FF9F40', '#E7E9ED'
+              ]
+            }]
+          },
+          options: {
+            responsive: true,
+            plugins: {
+              legend: {
+                position: 'bottom',
+                labels: {
+                  color: '#fff'
+                }
+              }
+            }
+          }
+        });
+
+      } catch (error) {
+        console.error('เกิดข้อผิดพลาด:', error);
+        productList.innerHTML = '<div class="alert alert-danger text-center">เกิดข้อผิดพลาดในการดึงข้อมูล</div>';
+      }
+    }
+  </script>
+
+</body>
+</html>
